@@ -5419,7 +5419,7 @@ void MicroProfileDumpCsv(uint32_t nDumpFrameCount)
 	int Length;
 	if(S.FrameExtraCounterData)
 	{
-		Length = snprintf(Path, sizeof(S.CsvDumpPath), "%s_timer_frames.csv", S.CsvDumpPath);
+		Length = snprintf(Path, sizeof(Path), "%s_timer_frames.csv", S.CsvDumpPath);
 		if(Length > 0 && Length < MICROPROFILE_MAX_PATH)
 		{
 			FILE* F = fopen(Path, "w");
@@ -5429,7 +5429,7 @@ void MicroProfileDumpCsv(uint32_t nDumpFrameCount)
 				fclose(F);
 			}
 		}
-		Length = snprintf(Path, sizeof(S.CsvDumpPath), "%s_group_frames.csv", S.CsvDumpPath);
+		Length = snprintf(Path, sizeof(Path), "%s_group_frames.csv", S.CsvDumpPath);
 		if(Length > 0 && Length < MICROPROFILE_MAX_PATH)
 		{
 			FILE* F = fopen(Path, "w");
@@ -5442,7 +5442,7 @@ void MicroProfileDumpCsv(uint32_t nDumpFrameCount)
 	}
 	if(S.CsvConfig.State == MicroProfileCsvConfig::ACTIVE)
 	{
-		Length = snprintf(Path, sizeof(S.CsvDumpPath), "%s_custom.csv", S.CsvDumpPath);
+		Length = snprintf(Path, sizeof(Path), "%s_custom.csv", S.CsvDumpPath);
 		if(Length > 0 && Length < MICROPROFILE_MAX_PATH)
 		{
 			FILE* F = fopen(Path, "w");
@@ -5553,7 +5553,7 @@ void MicroProfileDumpCsvLegacy(MicroProfileWriteCallback CB, void* Handle)
 void MicroProfileDumpCsvLegacy()
 {
 	char Path[MICROPROFILE_MAX_PATH];
-	int Length = snprintf(Path, sizeof(S.CsvDumpPath), "%s.csv", S.CsvDumpPath);
+	int Length = snprintf(Path, sizeof(Path), "%s.csv", S.CsvDumpPath);
 	if(Length > 0 && Length < MICROPROFILE_MAX_PATH)
 	{
 		FILE* F = fopen(Path, "w");
@@ -6544,7 +6544,7 @@ void MicroProfileDumpToFile()
 	if(S.nDumpFileNextFrame & 1)
 	{
 		char Path[MICROPROFILE_MAX_PATH];
-		int Length = snprintf(Path, sizeof(S.HtmlDumpPath), "%s.html", S.HtmlDumpPath);
+		int Length = snprintf(Path, sizeof(Path), "%s.html", S.HtmlDumpPath);
 		if(Length > 0 && Length < MICROPROFILE_MAX_PATH)
 		{
 			FILE* F = fopen(Path, "w");
