@@ -1719,6 +1719,22 @@ static void MicroProfileCreateThreadLogKey()
 #else
 MP_THREAD_LOCAL MicroProfileThreadLog* g_MicroProfileThreadLogThreadLocal = 0;
 #endif
+// Ion (ENG-613): a thread that profiled and exited without MicroProfileOnThreadExit kept its log,
+// and once all MICROPROFILE_MAX_THREADS logs were taken MicroProfileCreateThreadLog asserted. Each
+// thread that gets a log now releases it when it exits, unless it already did. Shutdown frees the
+// logs, so it advances the generation and older releases do nothing.
+static std::atomic<uint32_t> g_MicroProfileLogGeneration{0};
+struct MicroProfileThreadLogRelease
+{
+	MicroProfileThreadLog* pLog = nullptr;
+	uint32_t nGeneration = 0;
+	~MicroProfileThreadLogRelease()
+	{
+		if(pLog && nGeneration == g_MicroProfileLogGeneration.load() && pLog->nActive == 1)
+			pLog->nActive = 2;
+	}
+};
+static thread_local MicroProfileThreadLogRelease g_MicroProfileThreadLogRelease;
 static bool g_bUseLock = false; /// This is used because windows does not support using mutexes under dll init(which is where global initialization is handled)
 
 MICROPROFILE_DEFINE(g_MicroProfileFlip, "MicroProfile", "MicroProfileFlip", MP_GREEN4);
@@ -1978,6 +1994,7 @@ void MicroProfileShutdown()
 	{
 		std::lock_guard<std::recursive_mutex> Lock(MicroProfileMutex());
 		S.nMicroProfileShutdown = 1;
+		g_MicroProfileLogGeneration.fetch_add(1); // ENG-613: the logs are about to be freed
 		MicroProfileStopContextSwitchTrace();
 	}
 	MicroProfileWebServerJoin();
@@ -2308,6 +2325,8 @@ void MicroProfileOnThreadCreate(const char* pThreadName)
 	(void)Buffer;
 	MP_ASSERT(pLog);
 	MicroProfileSetThreadLog(pLog);
+	g_MicroProfileThreadLogRelease.pLog = pLog;
+	g_MicroProfileThreadLogRelease.nGeneration = g_MicroProfileLogGeneration.load();
 }
 
 void MicroProfileThreadLogGpuReset(MicroProfileThreadLogGpu* pLog)
@@ -2463,6 +2482,7 @@ void MicroProfileLogReset(MicroProfileThreadLog* pLog)
 void MicroProfileOnThreadExit()
 {
 	MicroProfileThreadLog* pLog = MicroProfileGetThreadLog();
+	g_MicroProfileThreadLogRelease.pLog = nullptr; // released here, not again at thread exit
 	if(pLog)
 	{
 		MP_ASSERT(pLog->nActive == 1);
